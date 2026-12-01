@@ -18,8 +18,21 @@ const PROGRAMI = {
   nogi: 'No-Gi',
 };
 
-// Pri teh programih je udeleženec mladoleten in potrebuje soglasje staršev.
-const SOGLASJE = new Set(['gb1mld']);
+// Pri teh programih je udeleženec mladoleten: soglasje podpiše starš ali skrbnik.
+const MLADOLETNI = new Set(['gbk', 'gb1mld']);
+
+// Obrazca soglasja ležita v public/soglasja/. Resend ju prebere kar z naše
+// strani, zato ju ni treba nositi v kodi funkcije.
+const OBRAZCI = {
+  otroci: {
+    pot: '/soglasja/soglasje-otroci.docx',
+    ime: 'Soglasje za otroski predstavitveni trening.docx',
+  },
+  odrasli: {
+    pot: '/soglasja/soglasje-odrasli.docx',
+    ime: 'Soglasje za predstavitveni trening.docx',
+  },
+};
 
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -43,11 +56,15 @@ const brezPonovitve = (termin, program) => {
 
 const veljavenEmail = (v) => /^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$/.test(v) && v.length <= 120;
 
-async function posljiPosto(env, { from, to, replyTo, subject, text }) {
+async function posljiPosto(env, { from, to, replyTo, subject, text, priloge }) {
+  const telo = { from, to: [to], reply_to: replyTo, subject, text };
+  // Resend pripne datoteko z naslova (path) ali iz base64 (content); nam
+  // zadošča naslov, ker obrazca stojita na naši strani.
+  if (priloge && priloge.length) telo.attachments = priloge;
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ from, to: [to], reply_to: replyTo, subject, text }),
+    body: JSON.stringify(telo),
   });
   if (!res.ok) throw new Error(`Resend ${res.status}: ${(await res.text()).slice(0, 300)}`);
   return res.json();
@@ -84,7 +101,9 @@ export async function onRequestPost({ request, env }) {
   const to = env.MAIL_TO || 'info@gbdomzale.si';
   const from = env.MAIL_FROM || 'Gracie Barra Domžale <onboarding@resend.dev>';
   const terminLep = brezPonovitve(termin, program);
-  const potrebujeSoglasje = SOGLASJE.has(v.prog);
+  const mladoleten = MLADOLETNI.has(v.prog);
+  const obrazec = mladoleten ? OBRAZCI.otroci : OBRAZCI.odrasli;
+  const obrazecUrl = new URL(obrazec.pot, request.url).toString();
   const besedilo = [
     'Nova prijava na brezplačno uvodno uro',
     '',
@@ -93,7 +112,7 @@ export async function onRequestPost({ request, env }) {
     `Telefon:  ${tel || '—'}`,
     `Program:  ${program}`,
     `Termin:   ${terminLep}`,
-    ...(potrebujeSoglasje ? ['', 'POZOR: mladoletni udeleženec — potrebno soglasje staršev.'] : []),
+    ...(mladoleten ? ['', 'POZOR: mladoletni udeleženec — potrebno soglasje staršev.'] : []),
     '',
     `Oddano:   ${new Date().toLocaleString('sl-SI', { timeZone: 'Europe/Ljubljana' })}`,
   ].join('\n');
@@ -131,10 +150,14 @@ export async function onRequestPost({ request, env }) {
           '',
           'S seboj prinesite vodo, čiste natikače ali copate in kratko majico.',
           'Kimono posodimo mi.',
-          ...(potrebujeSoglasje
-            ? ['', 'Ker je udeleženec mlajši od 18 let, s seboj prinesite tudi podpisano',
-               'soglasje staršev ali skrbnika. Brez njega vadbe ne moremo začeti.']
-            : []),
+          '',
+          ...(mladoleten
+            ? ['V prilogi je soglasje za predstavitveni trening. Prosimo, natisnite ga,',
+               'izpolnite in ga kot starš ali skrbnik podpišite ter prinesite na prvo uro.',
+               'Brez podpisanega soglasja vadbe ne moremo začeti.']
+            : ['V prilogi je soglasje za predstavitveni trening. Natisnite ga in',
+               'izpolnjenega prinesite s seboj — ali pa ga izpolnite pri nas pred vadbo.']),
+          `Obrazec je tudi tu: ${obrazecUrl}`,
           '',
           // Naslov je tudi v src/data/nastavitve.json — ob spremembi popravi oboje.
           'Kje smo: Ljubljanska cesta 3, 1233 Dob.',
@@ -145,6 +168,7 @@ export async function onRequestPost({ request, env }) {
           'Se vidimo na blazinah,',
           'Gracie Barra Domžale',
         ].join('\n'),
+        priloge: [{ path: obrazecUrl, filename: obrazec.ime }],
       });
       potrditev = true;
     } catch (err) {

@@ -284,7 +284,7 @@ form.book{padding:22px 24px 26px;display:grid;gap:14px}
 .f label{font:700 14px/1 var(--display);letter-spacing:.12em;text-transform:uppercase}
 .f input,.f select{font:500 16px/1.2 var(--body);padding:12px 12px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);border-radius:0;width:100%}
 .f input:focus,.f select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(28,59,145,.18)}
-.book .note{font-size:13.5px;color:var(--muted)}
+.book .note,.done .note{font-size:13.5px;color:var(--muted)}
 .book .note.warn{display:block;background:var(--mist);border-left:3px solid var(--red);
   padding:11px 13px;font-size:14px;line-height:1.45;color:var(--ink)}
 .book .btn{justify-self:start;margin:6px 0 0 6px}

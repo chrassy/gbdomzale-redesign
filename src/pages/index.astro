@@ -305,7 +305,8 @@ const terminiZaProgram = (kljuc) => termini.filter((t) => t.programi.includes(kl
       <label for="b-web">Spletna stran</label>
       <input id="b-web" name="website" tabindex="-1" autocomplete="off">
     </div>
-    <p class="note warn" id="b-mld" hidden>Ker je udeleženec mlajši od 18 let, na prvo uro prinesi <strong>podpisano soglasje staršev ali skrbnika</strong>. Brez njega vadbe ne moremo začeti.</p>
+    <p class="note warn" id="b-mld" hidden>Ker je udeleženec mlajši od 18 let, na prvo uro prinesi <strong>soglasje, podpisano s strani starša ali skrbnika</strong>. Brez njega vadbe ne moremo začeti. <a href={asset('soglasja/soglasje-otroci.docx')} download>Prenesi obrazec</a> — pripnemo ti ga tudi k potrditveni pošti.</p>
+    <p class="note" id="b-sogl" hidden>Pred prvo vadbo izpolniš kratko soglasje. <a href={asset('soglasja/soglasje-odrasli.docx')} download>Prenesi obrazec</a> — pripnemo ti ga tudi k potrditveni pošti, lahko pa ga izpolniš pri nas.</p>
     <label class="check"><input type="checkbox" id="b-consent" name="consent" required>
       <span>Strinjam se, da Gracie Barra Domžale uporabi moje podatke za dogovor o uvodni uri.</span></label>
     <p class="err" id="b-err" hidden></p>
@@ -315,6 +316,7 @@ const terminiZaProgram = (kljuc) => termini.filter((t) => t.programi.includes(kl
     <span class="eyebrow">Rezervirano</span>
     <h3 id="done-h">Se vidimo na blazinah!</h3>
     <p id="done-p"></p>
+    <p class="note"><a id="done-sogl" href={asset('soglasja/soglasje-odrasli.docx')} download>Prenesi obrazec soglasja</a> — izpolnjenega prinesi na prvo uro.</p>
     <button class="btn" type="button" data-close>Zapri</button>
   </div>
 </dialog>
@@ -392,10 +394,17 @@ const terminiZaProgram = (kljuc) => termini.filter((t) => t.programi.includes(kl
         .map((c) => `<option>${dnevi[c.dan_i].dolgo} ${c.ura} — ${c.skupina}</option>`)
         .join('');
     };
+    // Enako kot MLADOLETNI v functions/api/prijava.js — ob spremembi popravi oboje.
+    const MLADOLETNI = ['gbk', 'gb1mld'];
     const mld = document.getElementById('b-mld');
+    const sogl = document.getElementById('b-sogl');
+    const doneSogl = document.getElementById('done-sogl');
+    const obrazecZa = (p) => (MLADOLETNI.includes(p) ? mld : sogl).querySelector('a').getAttribute('href');
     const osveziProgram = () => {
       fillSlots();
-      mld.hidden = prog.value !== 'gb1mld';
+      const mladoleten = MLADOLETNI.includes(prog.value);
+      mld.hidden = !mladoleten;
+      sogl.hidden = mladoleten;
     };
     prog.addEventListener('change', osveziProgram);
     osveziProgram();
@@ -456,6 +465,7 @@ const terminiZaProgram = (kljuc) => termini.filter((t) => t.programi.includes(kl
       }
 
       const ime = podatki.name.split(' ')[0] || '';
+      doneSogl.setAttribute('href', obrazecZa(podatki.prog));
       document.getElementById('done-h').textContent = `Se vidimo na blazinah${ime ? ', ' + ime : ''}!`;
       document.getElementById('done-p').textContent = odgovor.potrditev
         ? `Tvoj termin: ${podatki.slot}. Potrditev z vsemi podrobnostmi smo poslali na ${podatki.email}.`
