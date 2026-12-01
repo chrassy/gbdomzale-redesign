@@ -292,6 +292,7 @@ const terminiZaProgram = (kljuc) => termini.filter((t) => t.programi.includes(kl
       <div class="f"><label for="b-prog">Program</label>
         <select id="b-prog" name="prog">
           <option value="gb1">Odrasli začetniki (GB1)</option>
+          <option value="gb1mld">Odrasli začetniki 16–17 let (GB1)</option>
           <option value="gbk">Otroci (GBK)</option>
           <option value="gbf">Ženske (GBF)</option>
           <option value="gb2">Z izkušnjami (GB2/GB3)</option>
@@ -304,6 +305,7 @@ const terminiZaProgram = (kljuc) => termini.filter((t) => t.programi.includes(kl
       <label for="b-web">Spletna stran</label>
       <input id="b-web" name="website" tabindex="-1" autocomplete="off">
     </div>
+    <p class="note warn" id="b-mld" hidden>Ker je udeleženec mlajši od 18 let, na prvo uro prinesi <strong>podpisano soglasje staršev ali skrbnika</strong>. Brez njega vadbe ne moremo začeti.</p>
     <label class="check"><input type="checkbox" id="b-consent" name="consent" required>
       <span>Strinjam se, da Gracie Barra Domžale uporabi moje podatke za dogovor o uvodni uri.</span></label>
     <p class="err" id="b-err" hidden></p>
@@ -343,6 +345,7 @@ const terminiZaProgram = (kljuc) => termini.filter((t) => t.programi.includes(kl
       all: () => true,
       gbk: (c) => c.programi.includes('GBK'),
       gb1: (c) => c.programi.includes('GB1'),
+      gb1mld: (c) => c.programi.includes('GB1'),
       gb2: (c) => c.programi.some((x) => x === 'GB2' || x === 'GB3'),
       gbf: (c) => c.programi.includes('GBF'),
       nogi: (c) => c.programi.includes('NOGI'),
@@ -389,11 +392,17 @@ const terminiZaProgram = (kljuc) => termini.filter((t) => t.programi.includes(kl
         .map((c) => `<option>${dnevi[c.dan_i].dolgo} ${c.ura} — ${c.skupina}</option>`)
         .join('');
     };
-    prog.addEventListener('change', fillSlots);
-    fillSlots();
+    const mld = document.getElementById('b-mld');
+    const osveziProgram = () => {
+      fillSlots();
+      mld.hidden = prog.value !== 'gb1mld';
+    };
+    prog.addEventListener('change', osveziProgram);
+    osveziProgram();
     const openBook = () => {
       form.hidden = false;
       done.hidden = true;
+      osveziProgram();
       dlg.showModal();
     };
     document.querySelectorAll('[data-book]').forEach((b) => b.addEventListener('click', openBook));

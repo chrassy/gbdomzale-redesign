@@ -12,10 +12,14 @@
 const PROGRAMI = {
   gbk: 'Otroci (GBK)',
   gb1: 'Odrasli začetniki (GB1)',
+  gb1mld: 'Odrasli začetniki 16–17 let (GB1)',
   gb2: 'Z izkušnjami (GB2/GB3)',
   gbf: 'Ženske (GBF)',
   nogi: 'No-Gi',
 };
+
+// Pri teh programih je udeleženec mladoleten in potrebuje soglasje staršev.
+const SOGLASJE = new Set(['gb1mld']);
 
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -33,7 +37,8 @@ const brezPonovitve = (termin, program) => {
   if (i < 0) return termin;
   const skupina = termin.slice(i + 1).trim().toLowerCase();
   const ime = program.replace(/\s*\([^()]*\)\s*$/, '').trim().toLowerCase();
-  return skupina === ime ? termin.slice(0, i).trim() : termin;
+  const podvojeno = skupina === ime || ime.startsWith(skupina + ' ');
+  return podvojeno ? termin.slice(0, i).trim() : termin;
 };
 
 const veljavenEmail = (v) => /^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$/.test(v) && v.length <= 120;
@@ -79,6 +84,7 @@ export async function onRequestPost({ request, env }) {
   const to = env.MAIL_TO || 'info@gbdomzale.si';
   const from = env.MAIL_FROM || 'Gracie Barra Domžale <onboarding@resend.dev>';
   const terminLep = brezPonovitve(termin, program);
+  const potrebujeSoglasje = SOGLASJE.has(v.prog);
   const besedilo = [
     'Nova prijava na brezplačno uvodno uro',
     '',
@@ -87,6 +93,7 @@ export async function onRequestPost({ request, env }) {
     `Telefon:  ${tel || '—'}`,
     `Program:  ${program}`,
     `Termin:   ${terminLep}`,
+    ...(potrebujeSoglasje ? ['', 'POZOR: mladoletni udeleženec — potrebno soglasje staršev.'] : []),
     '',
     `Oddano:   ${new Date().toLocaleString('sl-SI', { timeZone: 'Europe/Ljubljana' })}`,
   ].join('\n');
@@ -124,6 +131,10 @@ export async function onRequestPost({ request, env }) {
           '',
           'S seboj prinesite vodo, čiste natikače ali copate in kratko majico.',
           'Kimono posodimo mi.',
+          ...(potrebujeSoglasje
+            ? ['', 'Ker je udeleženec mlajši od 18 let, s seboj prinesite tudi podpisano',
+               'soglasje staršev ali skrbnika. Brez njega vadbe ne moremo začeti.']
+            : []),
           '',
           // Naslov je tudi v src/data/nastavitve.json — ob spremembi popravi oboje.
           'Kje smo: Ljubljanska cesta 3, 1233 Dob.',
