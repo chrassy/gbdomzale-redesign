@@ -26,11 +26,11 @@ const MLADOLETNI = new Set(['gbk', 'gb1mld']);
 const OBRAZCI = {
   otroci: {
     pot: '/soglasja/soglasje-otroci.docx',
-    ime: 'Soglasje za otroski predstavitveni trening.docx',
+    ime: 'Soglasje za predstavitveni trening - otroci.docx',
   },
   odrasli: {
     pot: '/soglasja/soglasje-odrasli.docx',
-    ime: 'Soglasje za predstavitveni trening.docx',
+    ime: 'Soglasje za predstavitveni trening - odrasli.docx',
   },
 };
 
