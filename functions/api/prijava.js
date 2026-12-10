@@ -148,7 +148,7 @@ export async function onRequestPost({ request, env }) {
           `Program:    ${program}`,
           `Termin:     ${terminLep}`,
           '',
-          'S seboj prinesite vodo, čiste natikače ali copate in kratko majico.',
+          'S seboj prinesite bidon za vodo, čiste natikače ali copate in kratko majico.',
           'Kimono posodimo mi.',
           '',
           ...(mladoleten
@@ -161,6 +161,7 @@ export async function onRequestPost({ request, env }) {
           '',
           // Naslov je tudi v src/data/nastavitve.json — ob spremembi popravi oboje.
           'Kje smo: Ljubljanska cesta 3, 1233 Dob.',
+          'Prosimo, pridite 15 minut pred dogovorjenim terminom.',
           '',
           'Če termin ne ustreza ali imate kakršno koli vprašanje, samo odgovorite',
           'na to sporočilo.',
